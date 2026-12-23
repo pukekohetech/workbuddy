@@ -1,0 +1,55 @@
+<!doctype html><html lang="en-NZ"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkBuddy • Lesson rules</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;padding:24px;background:#f6f4ef;color:#222335;font:18px/1.45 Arial}header,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;border-bottom:2px solid #dedbd5;padding-bottom:16px}strong{color:#80163c}h1{font-size:34px;margin:20px 0 0}p{margin:6px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}section{border-radius:15px;background:white;padding:20px;margin-bottom:16px;border:1px solid #dedbd5}label{display:block;font-weight:bold;font-size:21px}input,textarea,button,a{font:inherit;border-radius:8px;border:1px solid #928f99;padding:10px;color:inherit;background:white}input,textarea{display:block;width:100%;margin:10px 0}textarea{height:260px;resize:vertical}button,a{cursor:pointer;font-weight:bold;text-decoration:none}a{background:#80163c;color:white;border-color:#80163c}button:hover,a:hover{box-shadow:0 0 0 2px #cc9a3d}output,b{color:#006253;font-weight:bold}summary{cursor:pointer}small{font-size:16px}#msg{margin:12px 0 0}#state{font-size:16px}
+</style>
+<header><strong>WORKBUDDY &nbsp; / &nbsp; 02</strong><span id="state" role="status">Starter list</span><button id="reload">Reload published list</button></header>
+<h1>Lesson keywords</h1><p>Enter one phrase per line. A match anywhere in the active title counts.</p>
+<div class="grid"><section><label for="block">Minimise <strong id="bc"></strong></label>Windows with these words
+<textarea id="block" spellcheck="false">game
+unblocked
+xxx
+porn
+minecraft
+roblox
+fortnite
+poki
+crazygames</textarea></section>
+<section><label for="allow">Always allow <b id="ac"></b></label>These exceptions take priority
+<textarea id="allow" spellcheck="false">game design
+game development
+minecraft education</textarea></section></div>
+<section><label for="titleTest">Test a window title</label><input id="titleTest" value="Minecraft Education" autocomplete="off"><output id="result"></output></section>
+<section><label>Publish your changes</label><p>Copy the list, open GitHub and replace all of rules.txt. Select <strong>Commit changes</strong> on main. PCs check every five minutes after publication.</p>
+<div class="row"><button id="copy">1. Copy list</button><a href="https://github.com/pukekohetech/workbuddy/edit/main/rules.txt" target="_blank" rel="noopener">2. Edit on GitHub ↗</a><button id="save">Download rules.txt</button></div>
+<p id="msg" role="status"></p><details id="details"><summary>View file contents</summary><textarea readonly id="raw" aria-label="File contents"></textarea></details></section>
+<small>Public keywords only. Keep PINs and student information off this page. Drafts stay in this tab. Only a GitHub editor can publish.</small>
+<script>
+const $=s=>document.getElementById(s), url='https://pukekohetech.github.io/workbuddy/rules.txt';
+let dirty=false, seq=0;
+const lower=s=>s.replace(/[A-Z]/g,c=>c.toLowerCase());
+function list(s){let a=s.split('\n').map(x=>x.trim()).filter(Boolean);
+if(a.some(x=>!/^[ -~]{2,80}$/.test(x)||x.includes(',')||!/[a-z0-9]/i.test(x)))throw Error('Use 2–80 printable English characters per line, including a letter or digit. No commas.');
+if(a.join(',').length>1023)throw Error('Shorten the list to 1,023 characters.');return a}
+function render(){ $('raw').value='';$('msg').textContent='';try{
+let b=list($('block').value),a=list($('allow').value);
+$('bc').textContent=b.length;$('ac').textContent=a.length;
+if(!b.length)throw Error('Add at least one phrase to minimise.');
+let t=lower($('titleTest').value), hit=x=>t.includes(lower(x)),ok=a.find(hit),bad=b.find(hit);
+$('result').textContent=!t?'Type a title':ok?'Allowed by exception • '+ok:bad?'Would minimise • '+bad:'Allowed • no match';
+return $('raw').value='WorkBuddy2\nblock='+b.join(',')+'\nallow='+a.join(',')+'\nend\n'
+}catch(e){$('msg').textContent=e.message;$('result').textContent='Check the lists';return ''}}
+for(let id of ['block','allow'])$(id).oninput=()=>{dirty=true;seq++;$('state').textContent='Unpublished draft';render()};
+$('titleTest').oninput=render;
+async function load(){if(dirty&&!confirm('Replace your draft with the published list?'))return;
+let n=++seq;$('state').textContent='Checking published list…';try{
+let r=await fetch(url,{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error();
+let m=(await r.text()).replaceAll('\r\n','\n').match(/^WorkBuddy2\nblock=([^\n]+)\nallow=([^\n]*)\nend\n?$/);
+if(!m)throw Error();let values=m.slice(1).map(x=>x.split(',').join('\n'));if(!list(values[0]).length)throw Error();list(values[1]);if(n!==seq)return;
+[$('block').value,$('allow').value]=values;dirty=false;$('state').textContent='Published list loaded';render()
+}catch{if(n===seq)$('state').textContent='Published list unavailable • local draft only'}}
+$('reload').onclick=load;
+$('copy').onclick=async()=>{let s=render();if(!s)return;try{await navigator.clipboard.writeText(s);$('msg').textContent='Copied. Paste into GitHub to publish.'}catch{$('details').open=true;$('raw').select();$('msg').textContent='Press Ctrl+C to copy the selected text.'}};
+$('save').onclick=()=>{let s=render();if(!s)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));a.download='rules.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+render();if(location.protocol!=='file:')load()
+</script></html>

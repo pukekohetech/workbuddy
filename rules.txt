@@ -1,0 +1,4 @@
+WorkBuddy2
+block=game,unblocked,xxx,porn,minecraft,roblox,fortnite,poki,crazygames
+allow=game design,game development,minecraft education
+end
